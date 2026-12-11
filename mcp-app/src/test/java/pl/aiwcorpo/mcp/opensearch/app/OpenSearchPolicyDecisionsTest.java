@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import pl.aiwcorpo.mcp.cedar.entities.Caller;
 import pl.aiwcorpo.mcp.cedar.entities.ResolvedResource;
 import pl.aiwcorpo.mcp.opensearch.core.domain.ResolvedIndex;
 import pl.aiwcorpo.mcp.opensearch.core.port.out.IndexClassifier;
@@ -35,6 +36,25 @@ class OpenSearchPolicyDecisionsTest {
     private static ResolvedResource index(String name, String... tags) {
         IndexClassifier classifier = ignored -> List.of(tags);
         return new OpenSearchIndexResolver(null, classifier).describe(new ResolvedIndex(name));
+    }
+
+    @Test
+    void anAgentIsDecidedOnlyFromAnAgentClientAndAPolicyCanForbidAgents() {
+        Caller agent = Caller.of("3b0f6c52-8f3e-4f0e-b6a2-5d5a1f0e9c11", "service-account-agent-reports", List.of(READ, TEAM_A), "agent-reports")
+                .withPrincipalType("agent");
+        Caller agentFromHumanClient = Caller.of("3b0f6c52-8f3e-4f0e-b6a2-5d5a1f0e9c11", "service-account-agent-reports", List.of(READ, TEAM_A), "claude-code")
+                .withPrincipalType("agent");
+        ResolvedResource resource = index("logs-team-a");
+        policies.assertDenied(agent, "read", resource);
+
+        policies.allowedAgentClients("agent-reports");
+        policies.assertAllowed(agent, "read", resource);
+        assertThat(policies.decide(agentFromHumanClient, "read", resource).errors()).anyMatch(error -> error.contains("not allowed by the policy data"));
+
+        PolicyDecisions noAgents = policies.override("override-no-agents",
+                "forbid (principal, action == OpenSearch::Action::\"read\", resource) when { context has principalType && context.principalType == \"agent\" };");
+        assertThat(noAgents.decide(agent, "read", resource).determiningPolicies()).containsExactly("override-no-agents");
+        noAgents.assertAllowed(PolicyDecisions.caller(READ, TEAM_A), "read", resource);
     }
 
     @Test

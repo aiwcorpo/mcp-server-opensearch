@@ -88,6 +88,13 @@ Optional settings:
 Own certificate (`MCP_TLS_*`), Redis and the cursor key for several instances are commented in the same file and described in
 [deploy/README.md](deploy/README.md).
 
+## Tools only
+
+The server serves tools. It does not declare resources, prompts, completions or logging, and answers `resources/*`, `prompts/*`,
+`completion/*` and `logging/*` with -32601. The manifest says `contractsVersion: "9.0.0"`. A call from an agent (the token carries `pty`) is let in
+only from a client that the administrator lists in `allowedAgentClients` at the gateway (a human call is judged against `allowedClients`); the Cedar
+policies of this server see `context.principalType` (`user`, `agent`, `delegated`) and can forbid agents.
+
 ## Build
 
 ```bash
