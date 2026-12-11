@@ -139,6 +139,12 @@ old compose file, set `MCP_GATEWAY_JWKS_URI`, and start. The operator approves t
 refuses to start while an old setting is left. `get_cluster_health` and `get_backend_info` now need `mcp-opensearch-ops` in
 addition to `mcp-opensearch-read`.
 
+## Upgrade from 2.x
+
+Roll out the gateway 3.0.0 first, then this server (3.0.0 needs a gateway that understands contracts 9.0.0). The environment file of 2.x works unchanged:
+no setting is added, renamed or removed. The manifest gains `contractsVersion`; the definition hashes and the policies hash are the same, so no tool and no
+policy goes back to approval. Optional: `MCP_OTLP_ENDPOINT` (the OTLP/HTTP traces URL of your collector) turns on tracing, which is off by default.
+
 ## Virtual machine without Docker
 
 `systemd/` has a unit and its environment file for the jar (`mcp-app/target/mcp-opensearch.jar` after `./mvnw verify`):
